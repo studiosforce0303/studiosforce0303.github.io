@@ -39,6 +39,7 @@
     .avail-table td.free{color:#2e7d32;font-weight:900}
     .avail-table td.booked{color:#c0392b;font-weight:900}
     .avail-table td.past{color:#c9cdc9;background:#f4f5f3}
+    .avail-table td.unknown{color:#c9cdc9;background:#f4f5f3}
     .avail-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:12px 0 0}
     .avail-legend b.free{color:#2e7d32}.avail-legend b.booked{color:#c0392b}
     .avail-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px}
@@ -108,7 +109,7 @@
         <p class="avail-summary" id="availSummary" aria-live="polite"></p>
         <p class="avail-asof" id="availAsof"></p>
         <div class="avail-table-wrap" id="availTableWrap"></div>
-        <p class="avail-legend"><span><b class="free">○</b> 空き</span><span><b class="booked">×</b> 予約済み</span><span>－ 受付終了</span></p>
+        <p class="avail-legend"><span><b class="free">○</b> 空き</span><span><b class="booked">×</b> 予約済み</span><span>－ 受付終了・未掲載</span></p>
         <div class="avail-foot">
           <p class="avail-note" id="availNote">※このページからはご予約できません。ご予約はお電話（086-224-0012）でお願いします。空き状況は目安です。</p>
           <a class="btn" href="tel:0862240012">086-224-0012 に電話する ↗</a>
@@ -633,15 +634,17 @@
   }
   function availMin(s){ const p=s.split(':'); return Number(p[0])*60+Number(p[1]); }
   function availLabel(min){ return Math.floor(min/60)+':'+String(min%60).padStart(2,'0'); }
+  function availHasData(key){ return Object.prototype.hasOwnProperty.call(AVAIL_BOOKED,key); }
   function availSlotState(key,room,start,end,nowMin,isToday){
     if(isToday&&end<=nowMin) return 'past';
-    const booked=(AVAIL_BOOKED[key]&&AVAIL_BOOKED[key][room])||[];
+    if(!availHasData(key)) return 'unknown';
+    const booked=AVAIL_BOOKED[key][room]||[];
     for(const b of booked){ if(start<availMin(b[1])&&availMin(b[0])<end) return 'booked'; }
     return 'free';
   }
   function availFreeRooms(key,d,nowMin,isToday){
     const h=availHours(key,d);
-    if(h.closed) return [];
+    if(h.closed||!availHasData(key)) return [];
     const free=[];
     for(const r of AVAIL_ROOMS){
       for(let s=h.open;s<h.close;s+=30){
@@ -680,16 +683,19 @@
     const isToday=availSelected===0;
     const h=availHours(key,d);
     availAsof.textContent=availAsofText(availKey(now));
-    availNote.textContent='※このページからはご予約できません。ご予約はお電話（086-224-0012）でお願いします。空き状況は目安です。最新の空きはお電話でご確認ください。'+(h.note?' '+h.note:'');
+    const hasData=availHasData(key);
+    availNote.textContent='※このページからはご予約できません。ご予約はお電話（086-224-0012）でお願いします。空き状況は目安です。最新の空きはお電話でご確認ください。'+(h.note?' '+h.note:'')+(hasData?'':' この日の空き状況は未掲載です。');
     if(h.closed){
       availSummary.textContent=availDateLabel(d,availSelected)+'は休業日です。';
       availTableWrap.innerHTML='<div class="avail-closed">休業日</div>';
       return;
     }
     const free=availFreeRooms(key,d,nowMin,isToday);
-    availSummary.innerHTML=free.length
-      ? availDateLabel(d,availSelected)+'は <span class="free-rooms">'+free.join('・')+' スタジオ</span> に空きがあります。'
-      : availDateLabel(d,availSelected)+'は満室です。キャンセル待ちはお電話でご相談ください。';
+    availSummary.innerHTML=!hasData
+      ? availDateLabel(d,availSelected)+'の空き状況は未掲載です。最新の空きはお電話でご確認ください。'
+      : free.length
+        ? availDateLabel(d,availSelected)+'は <span class="free-rooms">'+free.join('・')+' スタジオ</span> に空きがあります。'
+        : availDateLabel(d,availSelected)+'は満室です。キャンセル待ちはお電話でご相談ください。';
     let head='<tr><th class="avail-room">スタジオ</th>';
     for(let s=h.open;s<h.close;s+=30){
       head+='<th class="'+(s%60===0?'hour-start':'')+'">'+(s%60===0?availLabel(s):'')+'</th>';
