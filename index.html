@@ -313,6 +313,7 @@
         <div class="price-rule"><b>ビジター価格</b><span>非会員が1人以上含まれる場合は、通常料金に <strong>＋500円</strong></span></div>
         <div class="price-rule"><b>学生割引（団体）</b><span>全員学生の場合、団体利用料金から <strong>－1,000円</strong></span></div>
         <div class="price-rule"><b>学生割引（個人）</b><span>個人練習料金から <strong>－200円</strong></span></div>
+        <div class="price-rule"><b>キャンセル料</b><span>ご予約日の<strong>前日</strong>のキャンセルは利用料の <strong>50％</strong>、<strong>当日</strong>のキャンセルは利用料の <strong>100％</strong>を申し受けます。キャンセル・変更はお電話（086-224-0012）でご連絡ください。</span></div>
       </div>
       <p class="price-foot">※学割は22:00以降は適用されません。料金の詳細はお電話でご確認ください。</p>
     </div>
@@ -583,6 +584,8 @@
     }
     if(checkerNonMember.checked){ total+=500; lines.push(['ビジター価格（非会員含む）','＋¥500']); }
     total=Math.max(0,total);
+    lines.push(['前日キャンセルの場合（50％）',yen(total/2)]);
+    lines.push(['当日キャンセルの場合（100％）',yen(total)]);
     checkerTotal.textContent=yen(total);
     checkerBreakdown.innerHTML=lines.map(l=>'<li><span>'+l[0]+'</span><span>'+l[1]+'</span></li>').join('');
   }
